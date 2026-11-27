@@ -1,0 +1,47 @@
+{
+  "name": "nevernone",
+  "version": "0.1.0",
+  "description": "A type-safe, ergonomic Rust Option type for TypeScript, inspired by neverthrow",
+  "keywords": [
+    "option",
+    "rust",
+    "maybe",
+    "functional-programming",
+    "neverthrow",
+    "result",
+    "monad",
+    "some",
+    "none",
+    "typescript"
+  ],
+  "author": "reuschj",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run typecheck && bun run test && bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "tsup": "^8.3.5",
+    "typescript": "^5.0.0"
+  }
+}
