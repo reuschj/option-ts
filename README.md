@@ -1,4 +1,4 @@
-# option-ts
+# option-ts@reuschj/option-ts
 
 A zero-dependency, type-safe implementation of Rust's `Option<T>` for TypeScript, inspired by `neverthrow`.
 
@@ -14,17 +14,17 @@ A zero-dependency, type-safe implementation of Rust's `Option<T>` for TypeScript
 ## Installation
 
 ```bash
-bun add option-ts
+bun add option-ts@reuschj/option-ts
 # or
-npm install option-ts
+npm install option-ts@reuschj/option-ts
 # or
-pnpm add option-ts
+pnpm add option-ts@reuschj/option-ts
 ```
 
 ## Quick Start
 
 ```typescript
-import { Option, Some, None, some, none, safeTry } from 'option-ts';
+import { Option, Some, None, some, none, safeTry } from 'option-ts@reuschj/option-ts';
 
 // Creating options
 const value = some(42);

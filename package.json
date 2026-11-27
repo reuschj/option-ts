@@ -1,5 +1,5 @@
 {
-  "name": "option-ts",
+  "name": "option-ts@reuschj/option-ts",
   "version": "0.1.0",
   "description": "A type-safe, ergonomic Rust Option type for TypeScript, inspired by neverthrow",
   "keywords": [
@@ -20,6 +20,9 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
