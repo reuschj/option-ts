@@ -64,7 +64,7 @@ export interface IOption<T> extends Iterable<T> {
   readonly _tag: 'Some' | 'None';
 
   isSome(): this is IOptionSome<T>;
-  isNone(): this is IOptionNone;
+  isNone(): this is IOptionNone<T>;
   isSomeAnd(predicate: (val: T) => boolean): boolean;
   isNoneOr(predicate: (val: T) => boolean): boolean;
   contains(val: T): boolean;
@@ -83,9 +83,9 @@ export interface IOption<T> extends Iterable<T> {
   filter<U extends T>(predicate: (val: T) => val is U): IOption<U>;
   filter(predicate: (val: T) => boolean): IOption<T>;
 
-  or(optb: IOption<T>): IOption<T>;
-  orElse(fn: () => IOption<T>): IOption<T>;
-  xor(optb: IOption<T>): IOption<T>;
+  or<U>(optb: IOption<U>): IOption<T | U>;
+  orElse<U>(fn: () => IOption<U>): IOption<T | U>;
+  xor<U>(optb: IOption<U>): IOption<T | U>;
 
   zip<U>(optb: IOption<U>): IOption<[T, U]>;
   zipWith<U, R>(optb: IOption<U>, fn: (a: T, b: U) => R): IOption<R>;
@@ -117,6 +117,6 @@ export interface IOptionSome<T> extends IOption<T> {
   readonly value: T;
 }
 
-export interface IOptionNone extends IOption<never> {
+export interface IOptionNone<T = never> extends IOption<T> {
   readonly _tag: 'None';
 }

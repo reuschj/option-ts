@@ -5,18 +5,18 @@ import type { IOption } from './types.js';
 
 // Re-export type aliases
 export type Some<T> = SomeImpl<T>;
-export type None = NoneImpl;
-export type Option<T> = Some<T> | None;
+export type None<T = never> = NoneImpl<T>;
+export type Option<T> = Some<T> | None<T>;
 
 // Internal singleton for None
-const rawNone = new NoneImpl();
+const rawNone = new NoneImpl<never>();
 
-export interface NoneCallable extends NoneImpl {
-  (): None;
+export interface NoneCallable extends NoneImpl<never> {
+  <T = never>(): None<T>;
 }
 
-const noneCallable = Object.assign(function () {
-  return noneCallable as unknown as None;
+const noneCallable = Object.assign(function <T = never>() {
+  return noneCallable as unknown as None<T>;
 }, rawNone) as unknown as NoneCallable;
 
 Object.setPrototypeOf(noneCallable, NoneImpl.prototype);
@@ -38,7 +38,7 @@ export const None: NoneCallable = noneCallable;
  * Returns the `None` singleton.
  */
 export function none<T = never>(): Option<T> {
-  return None;
+  return None as unknown as None<T>;
 }
 
 export interface SomeConstructor {

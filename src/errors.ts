@@ -1,5 +1,5 @@
 /**
- * Error thrown when attempting to unwrap a `None` value in `nevernone`.
+ * Error thrown when attempting to unwrap a `None` value in `option-ts`.
  * Matches the panic behavior of Rust's `Option::unwrap()` and `Option::expect()`.
  */
 export class OptionPanicError extends Error {

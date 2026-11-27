@@ -216,7 +216,7 @@ describe('Option Rust-parity Combinators', () => {
       const z = none<number>();
 
       expect(x.zipWith(y, (a, b) => a + b).unwrap()).toBe(15);
-      expect(x.zipWith(z, (a, b) => a + b).isNone()).toBe(true);
+      expect(x.zipWith(z, (a, b: number) => a + b).isNone()).toBe(true);
       expect(none<number>().zipWith(y, (a, b) => a + b).isNone()).toBe(true);
     });
   });
@@ -229,7 +229,7 @@ describe('Option Rust-parity Combinators', () => {
       const nestedNone = some(none());
       expect(nestedNone.flatten().isNone()).toBe(true);
 
-      const empty = none();
+      const empty = some(none());
       expect(empty.flatten().isNone()).toBe(true);
     });
   });

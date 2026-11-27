@@ -69,15 +69,15 @@ export class SomeImpl<T> implements IOption<T>, IOptionSome<T> {
     return predicate(this.value) ? this : new NoneImpl();
   }
 
-  or(_optb: IOption<T>): IOption<T> {
+  or<U>(_optb: IOption<U>): IOption<T | U> {
     return this;
   }
 
-  orElse(_fn: () => IOption<T>): IOption<T> {
+  orElse<U>(_fn: () => IOption<U>): IOption<T | U> {
     return this;
   }
 
-  xor(optb: IOption<T>): IOption<T> {
+  xor<U>(optb: IOption<U>): IOption<T | U> {
     return optb.isSome() ? new NoneImpl() : this;
   }
 
@@ -95,8 +95,9 @@ export class SomeImpl<T> implements IOption<T>, IOptionSome<T> {
     return new NoneImpl();
   }
 
-  flatten<Inner>(this: SomeImpl<IOption<Inner>>): IOption<Inner> {
-    const inner = this.value as unknown;
+  flatten<Inner>(this: IOption<IOption<Inner>>): IOption<Inner> {
+    const current = this as unknown as SomeImpl<unknown>;
+    const inner = current.value;
     if (
       inner !== null &&
       (typeof inner === 'object' || typeof inner === 'function') &&
@@ -105,7 +106,7 @@ export class SomeImpl<T> implements IOption<T>, IOptionSome<T> {
     ) {
       return inner as IOption<Inner>;
     }
-    return this as unknown as IOption<Inner>;
+    return current as unknown as IOption<Inner>;
   }
 
   inspect(fn: (val: T) => void): this {
