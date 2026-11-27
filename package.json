@@ -1,5 +1,5 @@
 {
-  "name": "option-ts@reuschj/option-ts",
+  "name": "@reuschj/option-ts",
   "version": "0.1.0",
   "description": "A type-safe, ergonomic Rust Option type for TypeScript, inspired by neverthrow",
   "keywords": [
