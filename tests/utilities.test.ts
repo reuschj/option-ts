@@ -4,15 +4,15 @@ import { None, none, Option, some } from '../src/index.js';
 describe('Option Utility & Static Methods', () => {
   describe('Option.fromNullable', () => {
     it('returns None for null or undefined', () => {
-      expect(Option.fromNullable(null).isNone()).toBe(true);
-      expect(Option.fromNullable(undefined).isNone()).toBe(true);
+      expect(Option.fromNullable(null)).toBe(None);
+      expect(Option.fromNullable(undefined)).toBe(None);
     });
 
     it('returns Some for falsy values that are not null/undefined', () => {
       expect(Option.fromNullable(0).unwrap()).toBe(0);
       expect(Option.fromNullable('').unwrap()).toBe('');
       expect(Option.fromNullable(false).unwrap()).toBe(false);
-      expect(Number.isNaN(Option.fromNullable(NaN).unwrap())).toBe(true);
+      expect(Number.isNaN(Option.fromNullable(Number.NaN).unwrap())).toBe(true);
     });
 
     it('returns Some for truthy values', () => {
@@ -23,9 +23,20 @@ describe('Option Utility & Static Methods', () => {
 
   describe('Option.fromPredicate', () => {
     it('returns Some if predicate is true, else None', () => {
-      const isPositive = (n: number) => n > 0;
+      function isPositive(n: number): boolean {
+        return n > 0;
+      }
       expect(Option.fromPredicate(5, isPositive).unwrap()).toBe(5);
-      expect(Option.fromPredicate(-5, isPositive).isNone()).toBe(true);
+      expect(Option.fromPredicate(-5, isPositive)).toBe(None);
+    });
+
+    it('narrows type when given a type-guard predicate', () => {
+      function isString(val: unknown): val is string {
+        return typeof val === 'string';
+      }
+      const strOpt = Option.fromPredicate('abc' as unknown, isString);
+      expect(strOpt.unwrap()).toBe('abc');
+      expect(Option.fromPredicate(123 as unknown, isString)).toBe(None);
     });
   });
 
@@ -35,9 +46,14 @@ describe('Option Utility & Static Methods', () => {
       expect(opt.unwrap()).toEqual({ a: 1 });
     });
 
-    it('returns None if function throws', () => {
+    it('returns None if function throws an Error or non-Error value', () => {
       const opt = Option.fromThrowable(() => JSON.parse('{invalid json'));
-      expect(opt.isNone()).toBe(true);
+      expect(opt).toBe(None);
+
+      const nonError = Option.fromThrowable(() => {
+        throw 'string error';
+      });
+      expect(nonError).toBe(None);
     });
   });
 
@@ -51,7 +67,7 @@ describe('Option Utility & Static Methods', () => {
       const opt = await Option.fromAsyncThrowable(async () => {
         throw new Error('boom');
       });
-      expect(opt.isNone()).toBe(true);
+      expect(opt).toBe(None);
     });
   });
 
@@ -62,9 +78,20 @@ describe('Option Utility & Static Methods', () => {
       expect(combined.unwrap()).toEqual([1, 'a', true]);
     });
 
+    it('supports readonly tuples and generic Iterables like Set', () => {
+      const readonlyTuple = [some(1), some('b')] as const;
+      expect(Option.all(readonlyTuple).unwrap()).toEqual([1, 'b']);
+
+      const set = new Set([some(10), some(20), some(30)]);
+      expect(Option.all(set).unwrap()).toEqual([10, 20, 30]);
+
+      const setWithNone = new Set([some(10), none<number>()]);
+      expect(Option.all(setWithNone)).toBe(None);
+    });
+
     it('returns None if any element is None', () => {
       const combined = Option.all([some(1), none(), some(true)]);
-      expect(combined.isNone()).toBe(true);
+      expect(combined).toBe(None);
     });
 
     it('returns Some([]) for empty array', () => {
@@ -78,11 +105,14 @@ describe('Option Utility & Static Methods', () => {
     it('returns the first Some in iterable', () => {
       const first = Option.any([none(), some(42), some(99)]);
       expect(first.unwrap()).toBe(42);
+
+      const fromSet = Option.any(new Set([none<string>(), some('first')]));
+      expect(fromSet.unwrap()).toBe('first');
     });
 
-    it('returns None if all options are None', () => {
-      const empty = Option.any([none(), none()]);
-      expect(empty.isNone()).toBe(true);
+    it('returns None if all options are None or iterable is empty', () => {
+      expect(Option.any([none(), none()])).toBe(None);
+      expect(Option.any([])).toBe(None);
     });
   });
 

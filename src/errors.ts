@@ -3,7 +3,14 @@
  * Matches the panic behavior of Rust's `Option::unwrap()` and `Option::expect()`.
  */
 export class OptionPanicError extends Error {
-  constructor(message: string = 'called `Option.unwrap()` on a `None` value') {
+  /**
+   * Creates a new `OptionPanicError`.
+   *
+   * @param message - Custom panic error message, or default unwrap message.
+   */
+  public constructor(
+    message: string = 'called `Option.unwrap()` on a `None` value',
+  ) {
     super(message);
     this.name = 'OptionPanicError';
 

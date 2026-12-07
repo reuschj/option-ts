@@ -1,4 +1,4 @@
-# option-ts@reuschj/option-ts
+# @reuschj/option-ts
 
 A zero-dependency, type-safe implementation of Rust's `Option<T>` for TypeScript, inspired by `neverthrow`.
 
@@ -7,24 +7,24 @@ A zero-dependency, type-safe implementation of Rust's `Option<T>` for TypeScript
 - **Rust Parity**: Implements `Some(T)` and `None` with methods matching `std::option::Option`.
 - **Type-safe Pattern Matching**: Supports `.match({ Some: ..., None: ... })` and positional `.match(onSome, onNone)`.
 - **Early Return with `safeTry`**: Monadic generator syntax mirroring Rust's `?` operator.
-- **Async Combinators**: Native `.asyncMap()` and `.asyncAndThen()`.
+- **Async Combinators**: Native `.asyncMap()`, `.asyncAndThen()`, `fromAsyncThrowable()`, and `safeTryAsync()`.
 - **Zero Runtime Dependencies**: Ultra-lightweight and tree-shakeable.
-- **Dual Package**: Ships standard ESM (`dist/index.js`), CommonJS (`dist/index.cjs`), and TypeScript types (`dist/index.d.ts`).
+- **Dual Package**: Ships standard ESM (`dist/index.js`), CommonJS (`dist/index.cjs`), and TypeScript declaration files (`dist/index.d.ts`, `dist/index.d.cts`).
 
 ## Installation
 
 ```bash
-bun add option-ts@reuschj/option-ts
+bun add @reuschj/option-ts
 # or
-npm install option-ts@reuschj/option-ts
+npm install @reuschj/option-ts
 # or
-pnpm add option-ts@reuschj/option-ts
+pnpm add @reuschj/option-ts
 ```
 
 ## Quick Start
 
 ```typescript
-import { Option, Some, None, some, none, safeTry } from 'option-ts@reuschj/option-ts';
+import { Option, Some, None, some, none, safeTry } from '@reuschj/option-ts';
 
 // Creating options
 const value = some(42);
@@ -54,16 +54,22 @@ const total = safeTry(function* () {
 
 ## API Reference
 
-### Creation
+### Creation & Type Guards
 - `some(val)` / `Some(val)` / `new Some(val)`: Wraps a value in `Some`.
 - `none()` / `None` / `None()`: The `None` singleton instance.
+- `Option.isOption(val)`: Type guard checking whether a value is an `Option`.
 - `Option.fromNullable(val)`: Returns `None` if `null` or `undefined`, else `Some(val)`.
 - `Option.fromPredicate(val, predicate)`: Returns `Some(val)` if predicate is true, else `None`.
 - `Option.fromThrowable(fn)`: Calls `fn()`, returning `Some(result)` or `None` if an error was thrown.
-- `Option.all([a, b, ...])`: Combines multiple `Option`s into a single `Option` of tuple values.
+- `Option.fromAsyncThrowable(fn)`: Awaits `fn()`, returning `Some(result)` or `None` if the promise rejects.
+- `Option.all([a, b, ...])`: Combines multiple `Option`s into a single `Option` of tuple or array values.
 - `Option.any([a, b, ...])`: Returns the first `Some`, or `None` if all are `None`.
 
-### Extracting Values
+### Checking & Extracting Values
+- `opt.isSome()` / `opt.isNone()`: Type guard checks for `Some` or `None`.
+- `opt.isSomeAnd(predicate)`: Returns `true` if `Some` and the contained value satisfies `predicate`.
+- `opt.isNoneOr(predicate)`: Returns `true` if `None` or the contained value satisfies `predicate`.
+- `opt.contains(val)`: Returns `true` if `Some` and strictly equals (`===`) `val`.
 - `opt.unwrap()`: Returns inner value or throws `OptionPanicError`.
 - `opt.expect(msg)`: Returns inner value or throws `OptionPanicError` with message.
 - `opt.unwrapOr(default)`: Returns inner value or fallback.
@@ -80,6 +86,7 @@ const total = safeTry(function* () {
 - `opt.orElse(fn)`: Returns self if `Some`, else calls `fn()`.
 - `opt.xor(optb)`: Returns `Some` if exactly one is `Some`, else `None`.
 - `opt.zip(optb)`: Pairs two `Option`s into `Some([a, b])` if both are `Some`.
+- `opt.zipWith(optb, fn)`: Combines two `Option`s into `Some(fn(a, b))` if both are `Some`.
 - `opt.flatten()`: Flattens `Option<Option<T>>` into `Option<T>`.
 
 ### Side Effects & Matching
@@ -87,15 +94,18 @@ const total = safeTry(function* () {
 - `opt.match({ Some, None })`: Pattern match object.
 - `opt.match(onSome, onNone)`: Positional pattern match.
 
-### Async Support
+### Early Return & Async Support
+- `safeTry(function* () { ... })` / `Option.safeTry(...)`: Synchronous generator early-return runner.
+- `safeTryAsync(async function* () { ... })` / `Option.safeTryAsync(...)`: Async early-return syntax.
+- `opt.safeUnwrap()`: Unwraps inside `safeTry` / `safeTryAsync` generators (Rust `?` operator).
 - `opt.asyncMap(async (v) => ...)`: Asynchronously maps `Some`.
 - `opt.asyncAndThen(async (v) => ...)`: Asynchronous flatMap.
-- `Option.safeTryAsync(async function* () { ... })`: Async early return syntax.
 
 ### Interop
 - `opt.toNullable()`: Returns `T | null`.
 - `opt.toUndefined()`: Returns `T | undefined`.
 - `opt.toJSON()`: Serializes `Some(v)` as `v` and `None` as `null`.
+- `opt.toString()`: Returns `'Some(<value>)'` or `'None'`.
 - `[...opt]`: Implements `Iterable` (yields 1 element for `Some`, 0 for `None`).
 - `opt.okOr(err)` / `opt.okOrElse(fn)`: Converts `Option<T>` to `Result<T, E>`.
 

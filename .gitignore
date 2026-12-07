@@ -17,3 +17,6 @@ coverage/
 *.sw?
 .idea/
 .vscode/
+
+# Agent skills
+skills/

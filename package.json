@@ -14,9 +14,18 @@
     "none",
     "typescript"
   ],
-  "author": "reuschj",
+  "author": "Justin Reusch <reuschj@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reuschj/option-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/reuschj/option-ts/issues"
+  },
+  "homepage": "https://github.com/reuschj/option-ts#readme",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,9 +34,14 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -40,9 +54,15 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "bun run typecheck && bun run test && bun run build"
+    "check": "biome check",
+    "format": "biome format --write",
+    "lint": "biome lint",
+    "check:exports": "attw --pack",
+    "prepublishOnly": "bun run check && bun run typecheck && bun run test && bun run build && bun run check:exports"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@biomejs/biome": "2.6.9",
     "@types/bun": "latest",
     "tsup": "^8.5.1",
     "typescript": "^5.0.0"

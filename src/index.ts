@@ -12,24 +12,26 @@ export {
   Option,
   Some,
   some,
-  type InferOptionValue,
-  type InferOptionValues,
-  type None as NoneType,
-  type NoneCallable,
-  type Option as OptionType,
-  type Some as SomeType,
-  type SomeConstructor,
+} from './option.js';
+export type {
+  InferOptionValue,
+  InferOptionValues,
+  None as NoneType,
+  NoneCallable,
+  Option as OptionType,
+  Some as SomeType,
+  SomeConstructor,
 } from './option.js';
 export { safeTry, safeTryAsync } from './safe-try.js';
-export { NONE_YIELD_TOKEN, type OptionYieldToken } from './tokens.js';
-export {
-  createErr,
-  createOk,
-  type ErrResult,
-  type IOption,
-  type IOptionNone,
-  type IOptionSome,
-  type MatchPattern,
-  type OkResult,
-  type Result,
+export { NONE_YIELD_TOKEN } from './tokens.js';
+export type { OptionYieldToken } from './tokens.js';
+export { createErr, createOk } from './types.js';
+export type {
+  ErrResult,
+  IOption,
+  IOptionNone,
+  IOptionSome,
+  MatchPattern,
+  OkResult,
+  Result,
 } from './types.js';

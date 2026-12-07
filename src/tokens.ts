@@ -4,4 +4,7 @@
  */
 export const NONE_YIELD_TOKEN = Symbol.for('option-ts.none_yield');
 
+/**
+ * Type of the internal yield token emitted by `NoneImpl.safeUnwrap()`.
+ */
 export type OptionYieldToken = typeof NONE_YIELD_TOKEN;

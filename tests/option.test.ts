@@ -6,8 +6,8 @@ import {
   OptionPanicError,
   Some,
   some,
-  type OptionType,
 } from '../src/index.js';
+import type { OptionType } from '../src/index.js';
 
 describe('Option Constructors & Identity', () => {
   it('supports some() and Some() function and constructor', () => {
@@ -21,7 +21,21 @@ describe('Option Constructors & Identity', () => {
     expect(s1.unwrap()).toBe(42);
     expect(s2.unwrap()).toBe(42);
     expect(s3.unwrap()).toBe(42);
-    expect(s1).toBeInstanceOf(Some as any);
+    expect(s1 instanceof Some).toBe(true);
+    expect(s2 instanceof Some).toBe(true);
+    expect(s3 instanceof Some).toBe(true);
+    expect(Option.Some(42).unwrap()).toBe(42);
+    expect(Option.some(42).unwrap()).toBe(42);
+  });
+
+  it('preserves null and undefined inside Some()', () => {
+    const someNull = some(null);
+    const someUndef = some(undefined);
+
+    expect(someNull.isSome()).toBe(true);
+    expect(someNull.unwrap()).toBeNull();
+    expect(someUndef.isSome()).toBe(true);
+    expect(someUndef.unwrap()).toBeUndefined();
   });
 
   it('supports none() and None singleton / function', () => {
@@ -34,6 +48,8 @@ describe('Option Constructors & Identity', () => {
     expect(n3.isNone()).toBe(true);
     expect(n1).toBe(None);
     expect(n3).toBe(None);
+    expect(Option.None).toBe(None);
+    expect(Option.none()).toBe(None);
   });
 
   it('supports discriminated union narrowing via _tag', () => {
@@ -44,7 +60,7 @@ describe('Option Constructors & Identity', () => {
       throw new Error('should not be None');
     }
 
-    const noneOpt: OptionType<number> = none();
+    const noneOpt = none<number>();
     expect(noneOpt._tag).toBe('None');
   });
 
@@ -59,6 +75,36 @@ describe('Option Constructors & Identity', () => {
     const empty: OptionType<string> = none();
     expect(empty.isNone()).toBe(true);
     expect(empty.isSome()).toBe(false);
+  });
+
+  it('preserves OptionType<T> and _tag narrowing across chained combinators', () => {
+    const chained: OptionType<number> = Option.fromNullable('21')
+      .map((s) => Number(s))
+      .filter((n) => n > 0)
+      .andThen((n) => some(n * 2))
+      .or(none<number>());
+
+    expect(chained.isSome()).toBe(true);
+    if (chained._tag === 'Some') {
+      expect(chained.value).toBe(42);
+    } else {
+      throw new Error('expected Some');
+    }
+  });
+});
+
+describe('OptionPanicError', () => {
+  it('supports default and custom messages and extends Error', () => {
+    const defaultErr = new OptionPanicError();
+    expect(defaultErr).toBeInstanceOf(Error);
+    expect(defaultErr).toBeInstanceOf(OptionPanicError);
+    expect(defaultErr.name).toBe('OptionPanicError');
+    expect(defaultErr.message).toBe(
+      'called `Option.unwrap()` on a `None` value',
+    );
+
+    const customErr = new OptionPanicError('custom error');
+    expect(customErr.message).toBe('custom error');
   });
 });
 
@@ -81,6 +127,7 @@ describe('Option Rust-parity Combinators', () => {
     it('checks for strict equality of the contained value', () => {
       expect(some(2).contains(2)).toBe(true);
       expect(some(3).contains(2)).toBe(false);
+      expect(some(Number.NaN).contains(Number.NaN)).toBe(false);
       expect(none<number>().contains(2)).toBe(false);
     });
   });
@@ -93,12 +140,16 @@ describe('Option Rust-parity Combinators', () => {
 
     it('panics on unwrap with OptionPanicError on None', () => {
       expect(() => none().unwrap()).toThrow(OptionPanicError);
-      expect(() => none().unwrap()).toThrow('called `Option.unwrap()` on a `None` value');
+      expect(() => none().unwrap()).toThrow(
+        'called `Option.unwrap()` on a `None` value',
+      );
     });
 
     it('panics on expect with custom message on None', () => {
       expect(() => none().expect('custom panic msg')).toThrow(OptionPanicError);
-      expect(() => none().expect('custom panic msg')).toThrow('custom panic msg');
+      expect(() => none().expect('custom panic msg')).toThrow(
+        'custom panic msg',
+      );
     });
   });
 
@@ -110,22 +161,28 @@ describe('Option Rust-parity Combinators', () => {
 
     it('unwrapOrElse evaluates function only on None', () => {
       let called = false;
-      const fn = () => {
+      function fallback(): number {
         called = true;
         return 99;
-      };
-      expect(some(10).unwrapOrElse(fn)).toBe(10);
+      }
+      expect(some(10).unwrapOrElse(fallback)).toBe(10);
       expect(called).toBe(false);
 
-      expect(none<number>().unwrapOrElse(fn)).toBe(99);
+      expect(none<number>().unwrapOrElse(fallback)).toBe(99);
       expect(called).toBe(true);
     });
   });
 
   describe('map, mapOr, mapOrElse', () => {
     it('map transforms inner value of Some and preserves None', () => {
-      expect(some('Rust').map((s) => s.length).unwrap()).toBe(4);
-      expect(none<string>().map((s) => s.length).isNone()).toBe(true);
+      expect(
+        some('Rust')
+          .map((s) => s.length)
+          .unwrap(),
+      ).toBe(4);
+      const mappedNone = none<string>().map((s) => s.length);
+      expect(mappedNone.isNone()).toBe(true);
+      expect(mappedNone).toBe(None);
     });
 
     it('mapOr transforms Some, returns default for None', () => {
@@ -133,41 +190,88 @@ describe('Option Rust-parity Combinators', () => {
       expect(none<string>().mapOr(42, (v) => v.length)).toBe(42);
     });
 
-    it('mapOrElse transforms Some, executes fallback function on None', () => {
+    it('mapOrElse transforms Some and executes fallback lazily on None', () => {
       const k = 21;
-      expect(some('bar').mapOrElse(() => 2 * k, (v) => v.length)).toBe(3);
-      expect(none<string>().mapOrElse(() => 2 * k, (v) => v.length)).toBe(42);
+      let defaultCalled = false;
+      let mapCalled = false;
+
+      expect(
+        some('bar').mapOrElse(
+          () => {
+            defaultCalled = true;
+            return 2 * k;
+          },
+          (v) => v.length,
+        ),
+      ).toBe(3);
+      expect(defaultCalled).toBe(false);
+
+      expect(
+        none<string>().mapOrElse(
+          () => 2 * k,
+          (v) => {
+            mapCalled = true;
+            return v.length;
+          },
+        ),
+      ).toBe(42);
+      expect(mapCalled).toBe(false);
     });
   });
 
   describe('and & andThen', () => {
-    it('and returns optb if Some, else None', () => {
+    it('and returns optb if Some, else None singleton', () => {
       const x = some(2);
       const y = none<string>();
-      expect(x.and(y).isNone()).toBe(true);
+      expect(x.and(y)).toBe(None);
 
       const z = some('foo');
       expect(x.and(z).unwrap()).toBe('foo');
 
-      expect(none().and(some('bar')).isNone()).toBe(true);
+      expect(none().and(some('bar'))).toBe(None);
+      expect(none().and(none())).toBe(None);
     });
 
-    it('andThen flatMaps Option', () => {
-      const sqThenToString = (x: number): OptionType<string> =>
-        x > 0 ? some((x * x).toString()) : none();
+    it('andThen flatMaps Option lazily', () => {
+      let calledOnNone = false;
+      function sqThenToString(x: number): OptionType<string> {
+        return x > 0 ? some((x * x).toString()) : none();
+      }
 
       expect(some(2).andThen(sqThenToString).unwrap()).toBe('4');
-      expect(some(-1).andThen(sqThenToString).isNone()).toBe(true);
-      expect(none<number>().andThen(sqThenToString).isNone()).toBe(true);
+      expect(some(-1).andThen(sqThenToString)).toBe(None);
+      expect(
+        none<number>().andThen((x) => {
+          calledOnNone = true;
+          return sqThenToString(x);
+        }),
+      ).toBe(None);
+      expect(calledOnNone).toBe(false);
     });
   });
 
   describe('filter', () => {
-    it('retains Some if predicate is true, else returns None', () => {
-      const isEven = (n: number) => n % 2 === 0;
-      expect(none<number>().filter(isEven).isNone()).toBe(true);
-      expect(some(3).filter(isEven).isNone()).toBe(true);
+    it('retains Some if predicate is true, else returns None singleton', () => {
+      function isEven(n: number): boolean {
+        return n % 2 === 0;
+      }
+      expect(none<number>().filter(isEven)).toBe(None);
+      expect(some(3).filter(isEven)).toBe(None);
       expect(some(4).filter(isEven).unwrap()).toBe(4);
+    });
+
+    it('narrows type when given a type-guard predicate', () => {
+      const mixed: OptionType<string | number> = some('hello');
+      const onlyStr: OptionType<string> = mixed.filter(
+        (v): v is string => typeof v === 'string',
+      );
+      expect(onlyStr.unwrap()).toBe('hello');
+
+      const num: OptionType<string | number> = some(123);
+      const notStr: OptionType<string> = num.filter(
+        (v): v is string => typeof v === 'string',
+      );
+      expect(notStr).toBe(None);
     });
   });
 
@@ -176,26 +280,36 @@ describe('Option Rust-parity Combinators', () => {
       const x = some(2);
       const y = none<number>();
       expect(x.or(y).unwrap()).toBe(2);
+      expect(x.or(some(100)).unwrap()).toBe(2);
       expect(y.or(x).unwrap()).toBe(2);
-      expect(y.or(none()).isNone()).toBe(true);
+      expect(y.or(none())).toBe(None);
     });
 
-    it('orElse computes fallback lazily if None', () => {
-      const nobody = () => none<string>();
-      const vikings = () => some('vikings');
+    it('orElse computes fallback lazily only if None', () => {
+      let calledOnSome = false;
+      function nobody(): OptionType<string> {
+        return none<string>();
+      }
+      function vikings(): OptionType<string> {
+        calledOnSome = true;
+        return some('vikings');
+      }
 
       expect(some('barbarians').orElse(vikings).unwrap()).toBe('barbarians');
+      expect(calledOnSome).toBe(false);
+
       expect(none<string>().orElse(vikings).unwrap()).toBe('vikings');
-      expect(none<string>().orElse(nobody).isNone()).toBe(true);
+      expect(calledOnSome).toBe(true);
+      expect(none<string>().orElse(nobody)).toBe(None);
     });
 
-    it('xor returns Some if exactly one is Some', () => {
+    it('xor returns Some if exactly one is Some, else None singleton', () => {
       const a = some(2);
       const b = none<number>();
       expect(a.xor(b).unwrap()).toBe(2);
       expect(b.xor(a).unwrap()).toBe(2);
-      expect(a.xor(some(4)).isNone()).toBe(true);
-      expect(b.xor(none()).isNone()).toBe(true);
+      expect(a.xor(some(4))).toBe(None);
+      expect(b.xor(none())).toBe(None);
     });
   });
 
@@ -206,18 +320,37 @@ describe('Option Rust-parity Combinators', () => {
       const z = none<string>();
 
       expect(x.zip(y).unwrap()).toEqual([1, 'hi']);
-      expect(x.zip(z).isNone()).toBe(true);
-      expect(none().zip(y).isNone()).toBe(true);
+      expect(x.zip(z)).toBe(None);
+      expect(none().zip(y)).toBe(None);
+      expect(none().zip(z)).toBe(None);
     });
 
-    it('zipWith combines two Options with mapping function', () => {
+    it('zipWith combines two Options lazily with mapping function', () => {
       const x = some(10);
       const y = some(5);
       const z = none<number>();
+      let calledWhenNone = false;
 
       expect(x.zipWith(y, (a, b) => a + b).unwrap()).toBe(15);
-      expect(x.zipWith(z, (a, b: number) => a + b).isNone()).toBe(true);
-      expect(none<number>().zipWith(y, (a, b) => a + b).isNone()).toBe(true);
+      expect(
+        x.zipWith(z, (a, b) => {
+          calledWhenNone = true;
+          return a + b;
+        }),
+      ).toBe(None);
+      expect(
+        none<number>().zipWith(y, (a, b) => {
+          calledWhenNone = true;
+          return a + b;
+        }),
+      ).toBe(None);
+      expect(
+        none<number>().zipWith(z, (a, b) => {
+          calledWhenNone = true;
+          return a + b;
+        }),
+      ).toBe(None);
+      expect(calledWhenNone).toBe(false);
     });
   });
 
@@ -226,29 +359,44 @@ describe('Option Rust-parity Combinators', () => {
       const nested = some(some(6));
       expect(nested.flatten().unwrap()).toBe(6);
 
-      const nestedNone = some(none());
-      expect(nestedNone.flatten().isNone()).toBe(true);
+      const nestedNone = some(none<number>());
+      expect(nestedNone.flatten()).toBe(None);
 
-      const empty = some(none());
-      expect(empty.flatten().isNone()).toBe(true);
+      const outerNone = none<OptionType<number>>();
+      expect(outerNone.flatten()).toBe(None);
     });
   });
 
   describe('inspect & tap', () => {
     it('executes side effect only for Some and returns self', () => {
-      let value = 0;
-      const res = some(42).inspect((v) => {
-        value = v;
+      let inspectVal = 0;
+      const someOpt = some(42);
+      const inspected = someOpt.inspect((v) => {
+        inspectVal = v;
       });
-      expect(value).toBe(42);
-      expect(res.unwrap()).toBe(42);
+      expect(inspectVal).toBe(42);
+      expect(inspected).toBe(someOpt);
 
-      let noneVal = 0;
-      const noneRes = none<number>().tap((v) => {
-        noneVal = v;
+      let tapVal = 0;
+      const tapped = someOpt.tap((v) => {
+        tapVal = v;
       });
-      expect(noneVal).toBe(0);
-      expect(noneRes.isNone()).toBe(true);
+      expect(tapVal).toBe(42);
+      expect(tapped).toBe(someOpt);
+
+      let noneInspectVal = 0;
+      const noneInspected = none<number>().inspect((v) => {
+        noneInspectVal = v;
+      });
+      expect(noneInspectVal).toBe(0);
+      expect(noneInspected).toBe(None);
+
+      let noneTapVal = 0;
+      const noneTapped = none<number>().tap((v) => {
+        noneTapVal = v;
+      });
+      expect(noneTapVal).toBe(0);
+      expect(noneTapped).toBe(None);
     });
   });
 
@@ -271,10 +419,32 @@ describe('Option Rust-parity Combinators', () => {
 
     it('supports positional match(onSome, onNone)', () => {
       const s = some(100);
-      expect(s.match((v) => v * 2, () => 0)).toBe(200);
+      expect(
+        s.match(
+          (v) => v * 2,
+          () => 0,
+        ),
+      ).toBe(200);
 
       const n = none<number>();
-      expect(n.match((v) => v * 2, () => -1)).toBe(-1);
+      expect(
+        n.match(
+          (v) => v * 2,
+          () => -1,
+        ),
+      ).toBe(-1);
+    });
+
+    it('throws TypeError if positional match is missing onNone callback', () => {
+      const invalidCallSome = some(1).match as unknown as (
+        fn: (v: number) => number,
+      ) => number;
+      expect(() => invalidCallSome((v) => v)).toThrow(TypeError);
+
+      const invalidCallNone = none<number>().match as unknown as (
+        fn: (v: number) => number,
+      ) => number;
+      expect(() => invalidCallNone((v) => v)).toThrow(TypeError);
     });
   });
 
@@ -292,6 +462,7 @@ describe('Option Rust-parity Combinators', () => {
       expect(JSON.stringify({ val: none() })).toBe('{"val":null}');
 
       expect(some('rust').toString()).toBe('Some(rust)');
+      expect(some(Symbol('sym')).toString()).toBe('Some(Symbol(sym))');
       expect(none().toString()).toBe('None');
     });
 
@@ -300,41 +471,71 @@ describe('Option Rust-parity Combinators', () => {
       const r1 = s.okOr('error');
       expect(r1.ok).toBe(true);
       expect(r1.isOk()).toBe(true);
+      expect(r1.isErr()).toBe(false);
       expect(r1.unwrap()).toBe(42);
+      expect(r1.unwrapOr(0)).toBe(42);
+      if (r1.ok) {
+        expect(r1.value).toBe(42);
+      }
+
+      let errFnCalled = false;
+      const r1Else = s.okOrElse(() => {
+        errFnCalled = true;
+        return 'ignored';
+      });
+      expect(errFnCalled).toBe(false);
+      expect(r1Else.unwrap()).toBe(42);
 
       const n = none<number>();
       const r2 = n.okOr('missing');
       expect(r2.ok).toBe(false);
+      expect(r2.isOk()).toBe(false);
       expect(r2.isErr()).toBe(true);
       expect(r2.unwrapOr(0)).toBe(0);
+      if (!r2.ok) {
+        expect(r2.error).toBe('missing');
+      }
+      expect(() => r2.unwrap()).toThrow('missing');
 
-      const r3 = n.okOrElse(() => new Error('lazy err'));
+      const customErr = new Error('lazy err');
+      const r3 = n.okOrElse(() => customErr);
       expect(r3.isErr()).toBe(true);
+      expect(() => r3.unwrap()).toThrow(customErr);
     });
   });
 
   describe('async combinators', () => {
-    it('asyncMap resolves transformed Some and preserves None', async () => {
+    it('asyncMap resolves transformed Some and preserves None lazily', async () => {
       const s = some(10);
       const mapped = await s.asyncMap(async (x) => x * 3);
       expect(mapped.unwrap()).toBe(30);
 
+      let calledOnNone = false;
       const n = none<number>();
-      const noneMapped = await n.asyncMap(async (x) => x * 3);
-      expect(noneMapped.isNone()).toBe(true);
+      const noneMapped = await n.asyncMap(async (x) => {
+        calledOnNone = true;
+        return x * 3;
+      });
+      expect(noneMapped).toBe(None);
+      expect(calledOnNone).toBe(false);
     });
 
-    it('asyncAndThen resolves asynchronous monadic chain', async () => {
+    it('asyncAndThen resolves asynchronous monadic chain lazily', async () => {
       const s = some('token');
       const chained = await s.asyncAndThen(async (t) => some(`${t}_verified`));
       expect(chained.unwrap()).toBe('token_verified');
 
       const failedChain = await s.asyncAndThen(async () => none());
-      expect(failedChain.isNone()).toBe(true);
+      expect(failedChain).toBe(None);
 
+      let calledOnNone = false;
       const n = none<string>();
-      const noneChained = await n.asyncAndThen(async (t) => some(`${t}_verified`));
-      expect(noneChained.isNone()).toBe(true);
+      const noneChained = await n.asyncAndThen(async (t) => {
+        calledOnNone = true;
+        return some(`${t}_verified`);
+      });
+      expect(noneChained).toBe(None);
+      expect(calledOnNone).toBe(false);
     });
   });
 
